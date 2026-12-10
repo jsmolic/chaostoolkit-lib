@@ -56,8 +56,9 @@ def run_python_activity(
     if "configuration" in sig.parameters:
         arguments["configuration"] = configuration.copy()
 
+    args, kwargs = _split_arguments(sig, arguments)
     try:
-        return func(**arguments)
+        return func(*args, **kwargs)
     except InterruptExecution:
         # the whole execution is being interrupted, by SIGTERM or a control
         # for instance, while this activity ran: that is not a failure of
@@ -67,6 +68,44 @@ def run_python_activity(
         raise ActivityFailed(
             traceback.format_exception_only(type(x), x)[0].strip()
         ).with_traceback(sys.exc_info()[2])
+
+
+def _split_arguments(
+    sig: inspect.Signature, arguments: dict[str, Any]
+) -> tuple[list[Any], dict[str, Any]]:
+    """
+    Split the activity's arguments into positional and keyword arguments.
+
+    Activity arguments are always named, but positional-only parameters
+    cannot be passed by keyword. Since Python 3.15, many standard library
+    functions declare their parameters that way, `os.path.basename(p, /)`
+    for instance. Arguments named after such parameters are passed
+    positionally, in the signature's order. A skipped positional-only
+    parameter takes its default value when it has one. Otherwise, the
+    remaining arguments stay named so that binding them reports the
+    missing parameter.
+    """
+    kwargs = dict(arguments)
+    positional_only = [
+        p
+        for p in sig.parameters.values()
+        if p.kind is inspect.Parameter.POSITIONAL_ONLY
+    ]
+    last = max(
+        (i for i, p in enumerate(positional_only) if p.name in kwargs),
+        default=-1,
+    )
+
+    args = []
+    for param in positional_only[: last + 1]:
+        if param.name in kwargs:
+            args.append(kwargs.pop(param.name))
+        elif param.default is not inspect.Parameter.empty:
+            args.append(param.default)
+        else:
+            break
+
+    return args, kwargs
 
 
 def validate_python_activity(activity: Activity):
@@ -129,7 +168,8 @@ def validate_python_activity(activity: Activity):
                 if "configuration" in sig.parameters:
                     args["configuration"] = None
 
-                sig.bind(**args)
+                positional, keywords = _split_arguments(sig, args)
+                sig.bind(*positional, **keywords)
             except TypeError as x:
                 # I dislike this sort of lookup but not sure we can
                 # differentiate them otherwise

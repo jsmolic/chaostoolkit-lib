@@ -69,6 +69,36 @@ def test_python_probe_func_cannot_have_too_many_args():
     )
 
 
+def test_python_probe_can_pass_positional_only_args():
+    ensure_activity_is_valid(probes.PositionalOnlyArgProbe)
+    assert (
+        run_activity(
+            probes.PositionalOnlyArgProbe,
+            config.EmptyConfig,
+            experiments.Secrets,
+        )
+        == "target"
+    )
+
+
+def test_python_probe_fills_skipped_positional_only_args_with_defaults():
+    ensure_activity_is_valid(probes.PositionalOnlyArgsWithDefaultsProbe)
+    assert (
+        run_activity(
+            probes.PositionalOnlyArgsWithDefaultsProbe,
+            config.EmptyConfig,
+            experiments.Secrets,
+        )
+        == "a-c!"
+    )
+
+
+def test_python_probe_func_must_have_its_positional_only_args():
+    with pytest.raises(InvalidActivity) as exc:
+        ensure_activity_is_valid(probes.MissingPositionalOnlyArgProbe)
+    assert "required argument 'first' is missing" in str(exc.value)
+
+
 def test_process_probe_have_a_path():
     with pytest.raises(InvalidActivity) as exc:
         ensure_activity_is_valid(probes.MissingProcessPathProbe)

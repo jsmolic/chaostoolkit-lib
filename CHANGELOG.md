@@ -5,6 +5,18 @@
 
 [Unreleased]: https://github.com/chaostoolkit/chaostoolkit-lib/compare/1.45.1...HEAD
 
+### Added
+
+* Python 3.15 support: it is tested in CI and listed in the package
+  classifiers.
+
+### Fixed
+
+* Python activities can call functions with positional-only parameters,
+  such as `os.path.basename`, which Python 3.15 made positional-only.
+  Activity arguments named after those parameters are passed by position,
+  and skipped ones that have a default value take it.
+
 ## [1.45.1][] - 2026-09-27
 
 [1.45.1]: https://github.com/chaostoolkit/chaostoolkit-lib/compare/1.45.0...1.45.1

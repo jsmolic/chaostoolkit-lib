@@ -368,3 +368,36 @@ ReadSecretTokenFromSecretsProbe = {
         "arguments": {"object": "${my_token}"},
     },
 }
+
+PositionalOnlyArgProbe = {
+    "type": "probe",
+    "name": "positional-only-argument",
+    "provider": {
+        "type": "python",
+        "module": "os.path",
+        "func": "basename",
+        "arguments": {"p": "/a/target"},
+    },
+}
+
+PositionalOnlyArgsWithDefaultsProbe = {
+    "type": "probe",
+    "name": "positional-only-arguments-with-defaults",
+    "provider": {
+        "type": "python",
+        "module": "fixtures.positionalonly",
+        "func": "concat",
+        "arguments": {"first": "a", "third": "c", "suffix": "!"},
+    },
+}
+
+MissingPositionalOnlyArgProbe = {
+    "type": "probe",
+    "name": "missing-positional-only-argument",
+    "provider": {
+        "type": "python",
+        "module": "fixtures.positionalonly",
+        "func": "concat",
+        "arguments": {"second": "b"},
+    },
+}
